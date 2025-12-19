@@ -1,4 +1,4 @@
-STUID = ysyx_22040000
+STUID = ysyx_unknown
 STUNAME = xyj
 
 # DO NOT modify the following code!!!
