@@ -13,10 +13,23 @@ void nvboard_bind_all_pins(Vtop* top);
 
 const vluint64_t sim_time = 100;
 
+Vtop* top;
+
+void single_cycle() {
+  top->clk = 0; top->eval();
+  top->clk = 1; top->eval();
+}
+
+void reset(int n) {
+  top->rst = 1;
+  while (n -- > 0) single_cycle();
+  top->rst = 0;
+}
+
 int main(int argc, char** argv) {
     VerilatedContext* contextp = new VerilatedContext; // Create a new Verilated context
     contextp->commandArgs(argc, argv); // Pass command line args to context
-    Vtop* top = new Vtop{contextp}; // Create instance of module
+    top = new Vtop{contextp}; // Create instance of module
 
     // verilate trace setup
     Verilated::traceEverOn(true); // Enable tracing
@@ -30,20 +43,16 @@ int main(int argc, char** argv) {
     nvboard_bind_all_pins(top);
     nvboard_init();
 
+    reset(10);  // 复位10个周期
     while (!contextp->gotFinish()) { //contextp->time() < sim_time && 
         nvboard_update();
         
-        //int a = rand() & 1;
-        //int b = rand() & 1;
-        //top->a = a;
-        //top->b = b;
+        single_cycle();   
 
         contextp->timeInc(1); // Increment simulation time by 1 time unit
         top->eval(); 
         tfp->dump(contextp->time()); // Dump variables to VCD file
 
-        //printf("a = %d, b = %d, f = %d\n", a, b, top->f);
-        //assert(top->f == (a ^ b));
     }
 
     delete top;
