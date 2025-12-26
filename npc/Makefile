@@ -1,29 +1,71 @@
-TOP ?= our
-OBJ_DIR ?= obj_dir
+TOPNAME ?= top
+NXDC_FILES = constr/top.nxdc
+INC_PATH ?= $(NVBOARD_HOME)/usr/include   # include additional include paths if needed
+
+VERILATOR = verilator
+VERILATOR_CFLAGS += -MMD --build -cc  \
+				-O3 --x-assign fast --x-initial fast --noassert \
+				--cc --exe --build -Wall --trace-fst # added flags
+
+
+BUILD_DIR = ./build
+BIN = $(BUILD_DIR)/$(TOPNAME)
+OBJ_DIR = $(BUILD_DIR)/obj_dir
 TRACE_OUT := $(OBJ_DIR)/simx.fst
-SIM_BIN := $(OBJ_DIR)/V$(TOP)
 
 SRC ?= $(shell find ./csrc -name '*.cpp') $(shell find ./vsrc -name '*.v')
 
-all: sim wave
-	@echo "sim and wave"
+#NVBoard
+default: $(BIN)
 
-sim: $(SIM_BIN)
+$(shell mkdir -p $(BUILD_DIR)) # create build directory behind BUILD_DIR
+
+# constraint file 引脚绑定
+SRC_AUTO_BIND = $(abspath $(BUILD_DIR)/auto_bind.cpp)
+$(SRC_AUTO_BIND): $(NXDC_FILES)
+	python3 $(NVBOARD_HOME)/scripts/auto_pin_bind.py $^ $@
+
+# project source
+VSRCS = $(shell find $(abspath ./vsrc) -name "*.v")
+CSRCS = $(shell find $(abspath ./csrc) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
+CSRCS += $(SRC_AUTO_BIND)
+
+# rules for NVBoard
+include $(NVBOARD_HOME)/scripts/nvboard.mk
+
+# rules for verilator
+INCFLAGS = $(addprefix -I, $(INC_PATH))
+CXXFLAGS += $(INCFLAGS) -DTOP_NAME="\"V$(TOPNAME)\""
+
+$(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
+	@rm -rf $(OBJ_DIR)
+	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
+	$(VERILATOR) $(VERILATOR_CFLAGS) \
+		--top-module $(TOPNAME) $^ \
+		$(addprefix -CFLAGS , $(CXXFLAGS)) $(addprefix -LDFLAGS , $(LDFLAGS)) \
+		--Mdir $(OBJ_DIR) --exe -o $(abspath $(BIN))
+
+all: default
+
+sim: $(BIN)
 	@echo "Running simulation..."
-	$(SIM_BIN)
+	$(BIN)
 
 	$(call git_commit, "sim RTL") # DO NOT REMOVE THIS LINE!!!
-
-$(SIM_BIN): $(SRC)
-	verilator --cc --exe --build -Wall --trace-fst $(SRC)
 
 wave: $(TRACE_OUT)
 	gtkwave $(TRACE_OUT)
 
-$(TRACE_OUT): $(SIM_BIN)
-	$(SIM_BIN)
+$(TRACE_OUT) : $(BIN)
+	@echo "Generating wave file..."
+	$(BIN)
+
+run: $(BIN)
+	@$^
 
 clean:
-	rm -rf $(OBJ_DIR)
+	rm -rf $(BUILD_DIR)
+
+.PHONY: default all clean run
 
 include ../Makefile
