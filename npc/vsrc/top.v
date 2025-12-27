@@ -1,87 +1,55 @@
 module top(
   input clk,
   input rst,
-  input [9:0] sw,
-  output [1:0] ledr
+  input [9:0] sw,  //8位数据，SW8使能
+  output [4:0] ledr, // 2位编码，4为指示位
+  output [7:0] hex0
 );
 
-  wire [1:0] Y  = sw[1:0];
-  wire [1:0] X0 = sw[3:2];
-  wire [1:0] X1 = sw[5:4];
-  wire [1:0] X2 = sw[7:6];
-  wire [1:0] X3 = sw[9:8];
+  wire [7:0] in = sw[7:0];
+  wire en = sw[8];        
 
-  wire [1:0] F;
+  reg [2:0] code;
+  reg valid; //指示位
 
-  // MuxKey 2位 4选1 
-  // NR_KEY = 4 (键值对的数量，4个选项)
-  // KEY_LEN = 2 (键值位宽 选择信号Y是2位)
-  // DATA_LEN = 2 (数据X和输出F是2位)
-  MuxKey #(4,2,2) i0 (
-    .out(F),
-    .key(Y),
-    .lut({
-      2'b00, X0,
-      2'b01, X1,
-      2'b10, X2,
-      2'b11, X3
-    })
-  );
-
-  assign ledr = F;
-endmodule
-
-
-module MuxKeyInternal #(NR_KEY = 2, KEY_LEN = 1, DATA_LEN = 1, HAS_DEFAULT = 0) (
-  output reg [DATA_LEN-1:0] out,
-  input [KEY_LEN-1:0] key,
-  input [DATA_LEN-1:0] default_out,
-  input [NR_KEY*(KEY_LEN + DATA_LEN)-1:0] lut
-);
-
-  localparam PAIR_LEN = KEY_LEN + DATA_LEN;
-  wire [PAIR_LEN-1:0] pair_list [NR_KEY-1:0];
-  wire [KEY_LEN-1:0] key_list [NR_KEY-1:0];
-  wire [DATA_LEN-1:0] data_list [NR_KEY-1:0];
-
-  generate
-    for (genvar n = 0; n < NR_KEY; n = n + 1) begin
-      assign pair_list[n] = lut[PAIR_LEN*(n+1)-1 : PAIR_LEN*n];
-      assign data_list[n] = pair_list[n][DATA_LEN-1:0];
-      assign key_list[n]  = pair_list[n][PAIR_LEN-1:DATA_LEN];
-    end
-  endgenerate
-
-  reg [DATA_LEN-1 : 0] lut_out;
-  reg hit;
   integer i;
   always @(*) begin
-    lut_out = 0;
-    hit = 0;
-    for (i = 0; i < NR_KEY; i = i + 1) begin
-      lut_out = lut_out | ({DATA_LEN{key == key_list[i]}} & data_list[i]);
-      hit = hit | (key == key_list[i]);
+    code = 3'b000;
+    valid = 1'b0;
+    if (en) begin
+      valid = 1'b0; // 默认无效
+      for( i = 0; i <= 7; i = i+1)
+        if(in[i]) begin
+          code = i[2:0];
+          valid = 1'b1; // 有效
+        end 
     end
-    if (!HAS_DEFAULT) out = lut_out;
-    else out = (hit ? lut_out : default_out);
   end
 
-endmodule
+  // LED
+  assign ledr[2:0] = code; 
+  assign ledr[3]   = 1'b0; 
+  assign ledr[4]   = valid; 
 
-module MuxKey #(NR_KEY = 2, KEY_LEN = 1, DATA_LEN = 1) (
-  output [DATA_LEN-1:0] out,
-  input [KEY_LEN-1:0] key,
-  input [NR_KEY*(KEY_LEN + DATA_LEN)-1:0] lut
-);
-  MuxKeyInternal #(NR_KEY, KEY_LEN, DATA_LEN, 0) i0 (out, key, {DATA_LEN{1'b0}}, lut);
-endmodule
+  // 0有效
+  reg [6:0] seg;
+  always @(*) begin
+    if (valid) begin end
+    case(code)
+      3'd0: seg = 7'b0000001; // 0
+      3'd1: seg = 7'b1001111; // 1
+      3'd2: seg = 7'b0010010; // 2
+      3'd3: seg = 7'b0000110; // 3
+      3'd4: seg = 7'b1001100; // 4
+      3'd5: seg = 7'b0100100; // 5
+      3'd6: seg = 7'b0100000; // 6
+      3'd7: seg = 7'b0001111; // 7
+      default: seg = 7'b1111111; // 全灭
+    endcase
+  end
 
-module MuxKeyWithDefault #(NR_KEY = 2, KEY_LEN = 1, DATA_LEN = 1) (
-  output [DATA_LEN-1:0] out,
-  input [KEY_LEN-1:0] key,
-  input [DATA_LEN-1:0] default_out,
-  input [NR_KEY*(KEY_LEN + DATA_LEN)-1:0] lut
-);
-  MuxKeyInternal #(NR_KEY, KEY_LEN, DATA_LEN, 1) i0 (out, key, default_out, lut);
+  assign hex0[7:1] = valid ? seg : 7'b1111111;
+  assign hex0[0]   = 1'b1; // 小数点
+
 endmodule
 
