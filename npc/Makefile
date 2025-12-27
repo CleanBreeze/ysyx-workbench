@@ -5,7 +5,9 @@ INC_PATH ?= $(NVBOARD_HOME)/usr/include   # include additional include paths if 
 VERILATOR = verilator
 VERILATOR_CFLAGS += -MMD --build -cc  \
 				-O3 --x-assign fast --x-initial fast --noassert \
-				--cc --exe --build -Wall --trace-fst # added flags
+				--cc --exe --build -Wall --trace-fst \
+				-Wno-DECLFILENAME \
+            	-Wno-UNUSEDSIGNAL # suppress unused signal warnings 以及文件名警告。
 
 
 BUILD_DIR = ./build
