@@ -1,16 +1,27 @@
 CC=gcc
 CFLAGS=-Wall -g
-SOURCES=ex1.c
-TARGET=ex1
+SRCS=$(wildcard *.c)
+# 文件名列表.c替换成无后缀
+BINS=$(SRCS:.c=)
 
-.PHONY:all clean rebuild
+.PHONY:all clean rebuild run
 
-all:$(TARGET)
+all:$(BINS)
 
-$(TARGET):$(SOURCES)
-	$(CC) $(CFLAGS) -o $@ $^
+# 只有一个依赖，更严谨
+%: %.c
+	$(CC) $(CFLAGS) -o $@ $< 
+
+T ?= ex1
+run: $(T)
+	@echo "--- Running $(T)"
+	./$(T)
+
+val: $(T)
+	@echo "--- Valgrind for $(T)"
+	valgrind --leak-check=full --track-origins=yes ./$(T)
 
 clean:
-	rm -f $(TARGET) *.o
+	rm -f $(BINS)
 
 rebuild: clean all
