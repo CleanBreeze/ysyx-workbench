@@ -53,6 +53,19 @@ static int cmd_q(char *args) {
   return -1;
 }
 
+static int cmd_si(char *args) {
+  /* 找到第一个非分隔符的字符座位token的起点，NULL表示继续解析上一次未处理完的字符串，这里应该指的是sdb_mainloop中的strtok */
+  char *arg = strtok(NULL, " "); 
+
+  if (arg == NULL) {
+    cpu_exec(1);
+  }
+  else {
+    cpu_exec(atoi(arg));
+  }
+  return 0;
+}
+
 static int cmd_help(char *args);
 
 static struct {
@@ -65,7 +78,7 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
 
   /* TODO: Add more commands */
-
+  { "si", "simulate by N steps", cmd_si },
 };
 
 #define NR_CMD ARRLEN(cmd_table)

@@ -186,3 +186,10 @@ layout asm：显示汇编窗口。
 layout split：同时显示源码和汇编。
 
 ## 优美的退出
+
+
+
+这样配置后：
+git push -u origin master
+git push 会推送到你自己的 GitHub
+git pull upstream master 可以用来拉取官方框架的更新。
