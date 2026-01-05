@@ -71,13 +71,15 @@ static void exec_once(Decode *s, vaddr_t pc) {
 #endif
 }
 
+// Fetch & Execute
 static void execute(uint64_t n) {
   Decode s;
   for (;n > 0; n --) {
+    // Fetch->Decode->Execute->更新PC
     exec_once(&s, cpu.pc);
-    g_nr_guest_inst ++;
-    trace_and_difftest(&s, cpu.pc);
-    if (nemu_state.state != NEMU_RUNNING) break;
+    g_nr_guest_inst ++; //统计指令数
+    trace_and_difftest(&s, cpu.pc); // Trace和查分测试
+    if (nemu_state.state != NEMU_RUNNING) break; // 检查状态
     IFDEF(CONFIG_DEVICE, device_update());
   }
 }
@@ -98,7 +100,11 @@ void assert_fail_msg() {
 
 /* Simulate how the CPU works. */
 void cpu_exec(uint64_t n) {
-  g_print_step = (n < MAX_INST_TO_PRINT);
+  // < 10 则打印指令日志，例如si单步执行，开启打印汇编代码。-1由于uint64_t代表无穷大，则关闭。
+  // 不属于未定义行为。参见C99 6.3.1.3 。惯用技巧 (Idiom)，程序员利用无符号数的回绕（Wrap-around）特性，用 -1 来简洁地表示“该类型能容纳的最大整数”。
+  g_print_step = (n < MAX_INST_TO_PRINT); 
+
+  // 状态检查：结束、崩溃、退出。
   switch (nemu_state.state) {
     case NEMU_END: case NEMU_ABORT: case NEMU_QUIT:
       printf("Program execution has ended. To restart the program, exit NEMU and run again.\n");
@@ -106,6 +112,7 @@ void cpu_exec(uint64_t n) {
     default: nemu_state.state = NEMU_RUNNING;
   }
 
+  // 计时，以评估性能。IPC
   uint64_t timer_start = get_time();
 
   execute(n);
@@ -114,8 +121,10 @@ void cpu_exec(uint64_t n) {
   g_timer += timer_end - timer_start;
 
   switch (nemu_state.state) {
+    // 跑完n条指令自然结束。暂停。
     case NEMU_RUNNING: nemu_state.state = NEMU_STOP; break;
 
+    // nemu_trap 结束或断言。结合 halt_ret 打印：成功结束、失败结束、模拟器内部错误。
     case NEMU_END: case NEMU_ABORT:
       Log("nemu: %s at pc = " FMT_WORD,
           (nemu_state.state == NEMU_ABORT ? ANSI_FMT("ABORT", ANSI_FG_RED) :
@@ -123,6 +132,6 @@ void cpu_exec(uint64_t n) {
             ANSI_FMT("HIT BAD TRAP", ANSI_FG_RED))),
           nemu_state.halt_pc);
       // fall through
-    case NEMU_QUIT: statistic();
+    case NEMU_QUIT: statistic(); // print 统计信息
   }
 }

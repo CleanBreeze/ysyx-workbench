@@ -66,6 +66,9 @@ static long load_img() {
   return size;
 }
 
+// static链接其他文件时防止可见。
+// 用于解析命令行参数，以配置NEMU运行环境。
+// 示例：./build/riscv64-nemu-interpreter --batch --log=run.log --diff=ref.so image.bin
 static int parse_args(int argc, char *argv[]) {
   const struct option table[] = {
     {"batch"    , no_argument      , NULL, 'b'},

@@ -43,7 +43,7 @@ static char* rl_gets() {
 }
 
 static int cmd_c(char *args) {
-  cpu_exec(-1);
+  cpu_exec(-1); //执行最大数量的指令，即一直运行，continue
   return 0;
 }
 
@@ -57,7 +57,7 @@ static int cmd_help(char *args);
 static struct {
   const char *name;
   const char *description;
-  int (*handler) (char *);
+  int (*handler) (char *); // 一个指针指向 接受char *类型的参数的函数，返回int。
 } cmd_table [] = {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
@@ -96,12 +96,15 @@ void sdb_set_batch_mode() {
   is_batch_mode = true;
 }
 
+// 典型的 REPL（Read-Eval-Print Loop，读取-求值-打印循环）结构
 void sdb_mainloop() {
-  if (is_batch_mode) {
-    cmd_c(NULL);
+  // 批处理模式，不进入交互界面。执行c，一直运行到结束
+  if (is_batch_mode) { 
+    cmd_c(NULL); 
     return;
   }
 
+  // read
   for (char *str; (str = rl_gets()) != NULL; ) {
     char *str_end = str + strlen(str);
 
@@ -125,7 +128,7 @@ void sdb_mainloop() {
     int i;
     for (i = 0; i < NR_CMD; i ++) {
       if (strcmp(cmd, cmd_table[i].name) == 0) {
-        if (cmd_table[i].handler(args) < 0) { return; }
+        if (cmd_table[i].handler(args) < 0) { return; } //handler()回调函数。隐式解引用。显式：(*handler)(args)
         break;
       }
     }
