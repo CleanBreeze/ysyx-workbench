@@ -18,7 +18,7 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
-
+#include "utils.h"
 static int is_batch_mode = false;
 
 void init_regex();
@@ -49,6 +49,7 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+  nemu_state.state = NEMU_QUIT; //include <utils.h>
   return -1;
 }
 
@@ -105,7 +106,7 @@ void sdb_mainloop() {
   }
 
   // read
-  for (char *str; (str = rl_gets()) != NULL; ) {
+  for (char *str; (str = rl_gets()) != NULL; ) { // 行编辑的readline
     char *str_end = str + strlen(str);
 
     /* extract the first token as the command */
