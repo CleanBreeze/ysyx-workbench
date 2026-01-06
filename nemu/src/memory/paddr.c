@@ -24,9 +24,10 @@ static uint8_t *pmem = NULL;
 static uint8_t pmem[CONFIG_MSIZE] PG_ALIGN = {};
 #endif
 
-uint8_t* guest_to_host(paddr_t paddr) { return pmem + paddr - CONFIG_MBASE; }
-paddr_t host_to_guest(uint8_t *haddr) { return haddr - pmem + CONFIG_MBASE; }
+uint8_t* guest_to_host(paddr_t paddr) { return pmem + paddr - CONFIG_MBASE; } //将客户机物理地址转换为宿主机指针。
+paddr_t host_to_guest(uint8_t *haddr) { return haddr - pmem + CONFIG_MBASE; } //宿主指针转客户物理地址
 
+//从模拟的物理内存中宿主机指针读取指定长度的数据。
 static word_t pmem_read(paddr_t addr, int len) {
   word_t ret = host_read(guest_to_host(addr), len);
   return ret;
@@ -51,9 +52,9 @@ void init_mem() {
 }
 
 word_t paddr_read(paddr_t addr, int len) {
-  if (likely(in_pmem(addr))) return pmem_read(addr, len);
-  IFDEF(CONFIG_DEVICE, return mmio_read(addr, len));
-  out_of_bound(addr);
+  if (likely(in_pmem(addr))) return pmem_read(addr, len); //是否在物理内存范围内 likely()编译器优化宏，告诉CPU很可能为真，因为绝大多数都是物理内存
+  IFDEF(CONFIG_DEVICE, return mmio_read(addr, len)); //是否是内存映射
+  out_of_bound(addr); //都不是就报错越界
   return 0;
 }
 

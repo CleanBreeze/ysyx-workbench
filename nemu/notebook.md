@@ -193,3 +193,49 @@ layout split：同时显示源码和汇编。
 git push -u origin master
 git push 会推送到你自己的 GitHub
 git pull upstream master 可以用来拉取官方框架的更新。
+
+
+gpr的定义从哪来：
+1. src/isa/riscv32/include/isa-def.h 正如其名。
+typedef struct {
+  word_t gpr[32]; // <--- 这里定义了 gpr 数组
+  vaddr_t pc;
+} riscv32_CPU_state;
+2. 宏拼接 include/isa.h
+这里利用编译选项将通用的 CPU_state 指向特定的架构结构体。
+输入: 编译器传入 -D__GUEST_ISA__=riscv32。
+代码: typedef concat(__GUEST_ISA__, _CPU_state) CPU_state;
+展开后: typedef riscv32_CPU_state CPU_state;
+现在，CPU_state 就是 riscv32_CPU_state 的代名词。
+3. 全局变量声明
+include/cpu/cpu.h
+
+使用配置.vscode/c_cpp_properties.json，告知宏定义和头文件路径
+```json
+{
+    "configurations": [
+        {
+            "name": "Linux",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/nemu/include",
+                "${workspaceFolder}/nemu/src/isa/riscv32/include"
+            ],
+            "defines": [
+                "__GUEST_ISA__=riscv32",
+                "CONFIG_ISA_riscv32" 
+            ],
+            // ... 其他设置保持不变
+        }
+    ],
+    "version": 4
+}
+```
+
+
+内存通过在nemu/src/memory/paddr.c中定义的大数组pmem来模拟. 在客户程序运行的过程中, 总是使用vaddr_read()和vaddr_write() (在nemu/src/memory/vaddr.c中定义)来访问模拟的内存. vaddr, paddr分别代表虚拟地址和物理地址.
+
+paddr.h头文件的添加。
+在 NEMU 的构建系统（Makefile）中，通常已经将 include 目录添加到了编译器的头文件搜索路径（-I 选项）中。
+
+这意味着，当你写 #include <...> 时，编译器已经站在 include 门口往里看了。

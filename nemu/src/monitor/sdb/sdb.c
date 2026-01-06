@@ -18,7 +18,9 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
-#include "utils.h"
+#include "utils.h" //NEMUState
+#include "memory/paddr.h" //paddr_read
+
 static int is_batch_mode = false;
 
 void init_regex();
@@ -66,6 +68,37 @@ static int cmd_si(char *args) {
   return 0;
 }
 
+static int cmd_info(char *args) {
+  char *arg = strtok(NULL, " "); 
+
+  if (strcmp(arg,"r") == 0) {
+    isa_reg_display();
+  }
+  else if (strcmp(arg,"w") == 0) {
+
+  }
+  return 0;
+}
+
+//x 10 0x80000000
+static int cmd_x(char *args) {
+  char *arg = strtok(NULL, " "); 
+  int N;
+  sscanf(arg, "%d", &N);
+
+  arg = strtok(NULL, " "); 
+  paddr_t EXPR; //typedef MUXDEF(PMEM64, uint64_t, uint32_t) paddr_t;
+  sscanf(arg, "%x", &EXPR);
+  Log("The value of a is %d %x", N, EXPR);
+  int i;
+  for(i = 0; i < N; i++){
+    //paddr_read(paddr_t addr, int len);  // include <paddr.h>
+    printf("0x%08x\n", paddr_read(EXPR+i*4, 4));  //说实话这一块读的有点迷迷糊糊的，主要还是看内存这块的文件。
+    //printf();form EXPR to N bytes;
+  }
+  return 0;
+}
+
 static int cmd_help(char *args);
 
 static struct {
@@ -79,6 +112,8 @@ static struct {
 
   /* TODO: Add more commands */
   { "si", "simulate by N steps", cmd_si },
+  { "info", "info r 打印寄存器状态 info w 打印监视点信息(暂未实现)", cmd_info },
+  { "x", "求出表达式EXPR的值, 将结果作为起始内存地址, 以十六进制形式输出连续的N个4字节", cmd_x },
 };
 
 #define NR_CMD ARRLEN(cmd_table)

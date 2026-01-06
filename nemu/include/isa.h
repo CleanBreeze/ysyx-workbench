@@ -21,7 +21,7 @@
 
 // The macro `__GUEST_ISA__` is defined in $(CFLAGS).
 // It will be expanded as "x86" or "mips32" ...
-typedef concat(__GUEST_ISA__, _CPU_state) CPU_state;
+typedef concat(__GUEST_ISA__, _CPU_state) CPU_state; // gcc -D 传入__GUEST_ISA__=riscv32 随后concat宏把两个文本粘在一起 即riscv32_CPU_state
 typedef concat(__GUEST_ISA__, _ISADecodeInfo) ISADecodeInfo;
 
 // monitor
